@@ -14,7 +14,7 @@ type Simple struct {
 }
 
 func handler(w http.ResponseWriter, r *http.Request) {
-    simple := Simple{"Hello", "Aomsub", r.Host}
+    simple := Simple{"Hello", "Aomsub", "From Harbour.Space", r.Host}
 
     jsonOutput, _ := json.Marshal(simple)
 
