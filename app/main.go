@@ -13,8 +13,8 @@ type Simple struct {
     Url         string
 }
 
-func handler(w http.ResponseWriter, r *http.Request) {
-    simple := Simple{"Hello", "Aomsub", "From Harbour.Space", r.Host}
+func handler(w http.ResponseWriter, r *http.Request) 
+    simple := Simple{"Hello", "Aomsub", r.Host}
 
     jsonOutput, _ := json.Marshal(simple)
 
