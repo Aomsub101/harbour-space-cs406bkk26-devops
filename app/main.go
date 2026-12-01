@@ -10,11 +10,12 @@ import (
 type Simple struct {
     Name        string
     Description string
+    University  string
     Url         string
 }
 
-func handler(w http.ResponseWriter, r *http.Request) 
-    simple := Simple{"Hello", "Aomsub", r.Host}
+func handler(w http.ResponseWriter, r *http.Request) { 
+    simple := Simple{"Hello", "Aomsub", "From Harbour.Space", r.Host}
 
     jsonOutput, _ := json.Marshal(simple)
 
