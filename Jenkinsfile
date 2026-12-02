@@ -18,7 +18,9 @@ pipeline {
 
         stage('Test') {
             steps {
-                sh "go test ./..."
+                dir('app') {
+                    sh "go test ./..."
+                }
             }
         }
 
