@@ -16,6 +16,12 @@ pipeline {
             }
         }
 
+        stage('Test') {
+            steps {
+                sh "go test ./..."
+            }
+        }
+
         stage('Build') {
             steps {
                 dir('app') {
