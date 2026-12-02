@@ -18,17 +18,13 @@ pipeline {
 
         stage('Test') {
             steps {
-                dir('app') {
-                    sh "go test ./..."
-                }
+                sh "go test ./..."
             }
         }
 
         stage('Build') {
             steps {
-                dir('app') {
-                    sh "go build main.go"
-                }
+                sh "go build main.go"
             }
         }
     }
