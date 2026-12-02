@@ -14,8 +14,13 @@ type Simple struct {
     Url         string
 }
 
+func SimpleHello(name, description, university, url string) Simple {
+    return Simple{name, description, university, url}
+}
+
 func handler(w http.ResponseWriter, r *http.Request) { 
-    simple := Simple{"Hello", "Aomsub", "From Harbour.Space", r.Host}
+    // simple := Simple{"Hello", "Aomsub", "From Harbour.Space", r.Host}
+    simple := SimpleHello("Hello", "Aomsub", "From Harbour.Space", r.Host)
 
     jsonOutput, _ := json.Marshal(simple)
 
