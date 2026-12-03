@@ -34,8 +34,14 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                dir('app') {
-                    sh 'scp ./main laborant@target:'
+                dir('app'){
+                    withCredentials([sshUserPrivateKey(
+                        credentialsId: 'my-ssh-key-id',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )]) {
+                        sh 'scp -o StrictHostKeyChecking=no -i $SSH_KEY ./main $SSH_USER@target:~'
+                    }
                 }
             }
         }
