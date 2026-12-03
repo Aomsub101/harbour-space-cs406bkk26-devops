@@ -34,8 +34,10 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                    sh 'scp main laborant@target:~'
+                dir('app') {
+                    sh 'scp ./main laborant@target:'
                 }
             }
+        }
     }
 }
