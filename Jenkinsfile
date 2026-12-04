@@ -76,7 +76,7 @@ pipeline {
                                 chmod +x /home/laborant/main &&
                                 sudo mv /tmp/myapp.service /etc/systemd/system/myapp.service &&
                                 sudo systemctl daemon-reload &&
-                                sudo systemctl start myapp.service
+                                sudo systemctl enable --now myapp.service
                             '
                     '''
                 }
