@@ -45,7 +45,7 @@ pipeline {
                                 -o StrictHostKeyChecking=accept-new \
                                 -o IdentitiesOnly=yes \
                                 "$SSH_USER@target" '
-                                    sudo systemctl stop app.service || true
+                                    sudo systemctl stop myapp.service || true
                                 ' &&
                             scp -i "$KEYFILE" \
                                 -o StrictHostKeyChecking=accept-new \
@@ -55,7 +55,7 @@ pipeline {
                             scp -i "$KEYFILE" \
                                 -o StrictHostKeyChecking=accept-new \
                                 -o IdentitiesOnly=yes \
-                                ./app.service "$SSH_USER@target:/tmp/app.service"
+                                ./myapp.service "$SSH_USER@target:/tmp/myapp.service"
                         '''
                     }
                 }
@@ -74,9 +74,9 @@ pipeline {
                             -o IdentitiesOnly=yes \
                             "$SSH_USER@target" '
                                 chmod +x /home/laborant/main &&
-                                sudo mv /tmp/app.service /etc/systemd/system/app.service &&
+                                sudo mv /tmp/myapp.service /etc/systemd/system/myapp.service &&
                                 sudo systemctl daemon-reload &&
-                                sudo systemctl start app.service
+                                sudo systemctl start myapp.service
                             '
                     '''
                 }
