@@ -35,19 +35,6 @@ pipeline {
         stage('Deploy') {
             steps {
                 dir('app') {
-                    withCredentials([sshUserPrivateKey(
-                        credentialsId: 'target-ssh',
-                        keyFileVariable: 'SSH_KEY',
-                        usernameVariable: 'SSH_USER'
-                    )]) {
-                        sh 'scp -o StrictHostKeyChecking=no -i "$SSH_KEY" ./main "$SSH_USER@target:~"'
-                    }
-                }
-            }
-        }
-        stage('Deploy') {
-            steps {
-                dir('app') {
                     withCredentials([
                         sshUserPrivateKey(credentialsId: 'target-ssh',
                                         keyFileVariable: 'KEYFILE',
@@ -75,7 +62,8 @@ pipeline {
             }
         }
         stage('Run'){
-            withCredentials([
+            steps {
+                withCredentials([
                     sshUserPrivateKey(credentialsId: 'target-ssh',
                                     keyFileVariable: 'KEYFILE',
                                     usernameVariable: 'SSH_USER')
@@ -91,6 +79,7 @@ pipeline {
                                 sudo systemctl start app.service
                             '
                     '''
+                }
             }
         }
     }   
