@@ -36,7 +36,7 @@ pipeline {
             steps {
                 dir('app') {
                     withCredentials([sshUserPrivateKey(
-                        credentialsId: 'my-ssh-key-id',
+                        credentialsId: 'target-ssh',
                         keyFileVariable: 'SSH_KEY',
                         usernameVariable: 'SSH_USER'
                     )]) {
@@ -51,7 +51,7 @@ pipeline {
         stage('Run') {
             steps {
                 withCredentials([sshUserPrivateKey(
-                    credentialsId: 'my-ssh-key-id',
+                    credentialsId: 'target-ssh',
                     keyFileVariable: 'SSH_KEY',
                     usernameVariable: 'SSH_USER'
                 )]) {
@@ -60,5 +60,5 @@ pipeline {
                 }
             }
         }
-    }
+    }   
 }
