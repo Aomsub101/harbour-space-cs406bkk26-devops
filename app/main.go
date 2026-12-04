@@ -19,8 +19,7 @@ func SimpleFactory(name, description, university, url string) Simple {
 }
 
 func handler(w http.ResponseWriter, r *http.Request) { 
-    // simple := Simple{"Hello", "Aomsub", "From Harbour.Space", r.Host}
-    simple := SimpleFactory("Hello", "Aomsub", "From Harbour.Space", r.Host)
+    simple := SimpleFactory("Hello", "World", "From Harbour.Space", r.Host)
 
     jsonOutput, _ := json.Marshal(simple)
 
