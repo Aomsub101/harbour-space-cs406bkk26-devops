@@ -3,7 +3,7 @@
   tasks:
     - name: Copy the artifact
       copy:
-        src: main
+        src: app/main
         dest: /home/laborant/main
         mode: '0755'      # without this, the binary lands non-executable
       notify: Restart myapp.service
@@ -11,7 +11,7 @@
     - name: Create a unit file
       become: True        # writing under /etc requires root
       copy:
-        src: myapp.service
+        src: app/myapp.service
         dest: /etc/systemd/system/myapp.service
       notify: Restart myapp.service
 
