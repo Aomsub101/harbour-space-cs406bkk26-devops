@@ -6,26 +6,26 @@
         src: main
         dest: /home/laborant/main
         mode: '0755'      # without this, the binary lands non-executable
-      notify: Restart main.service
+      notify: Restart myapp.service
 
     - name: Create a unit file
       become: True        # writing under /etc requires root
       copy:
-        src: main.service
-        dest: /etc/systemd/system/main.service
-      notify: Restart main.service
+        src: myapp.service
+        dest: /etc/systemd/system/myapp.service
+      notify: Restart myapp.service
 
     - name: Ensure the service is running
       become: True
       ansible.builtin.systemd:
-        name: main.service
+        name: myapp.service
         daemon_reload: true
         state: started
         enabled: true
 
   handlers:
-    - name: Restart main.service
+    - name: Restart myapp.service
       become: True
       ansible.builtin.systemd:
-        name: main.service
+        name: myapp.service
         state: restarted
