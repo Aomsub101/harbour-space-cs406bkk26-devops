@@ -1,7 +1,8 @@
 FROM golang:1.27.3
 
 WORKDIR /app
-COPY app/ .
+COPY go.mod .
+COPY app/ ./app/
 
 RUN go test ./...
 RUN go build -o main .
