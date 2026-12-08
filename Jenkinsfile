@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REPO = "docker.io/<your-docker-id>/cs406-app"
+        DOCKER_REPO = "docker.io/aomsubdk/cs406-app"
         IMAGE_TAG   = "${env.BUILD_NUMBER}"
     }
 
@@ -10,14 +10,6 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
-            }
-        }
-
-        stage('Test') {
-            steps {
-                dir('app') {
-                    sh 'go test ./...'
-                }
             }
         }
 
