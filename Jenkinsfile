@@ -1,12 +1,9 @@
 pipeline {
     agent any
 
-    tools {
-        go "1.27.3"
-    }
-
-    triggers {
-        pollSCM('H/2 * * * *')
+    environment {
+        DOCKER_REPO = "docker.io/<your-docker-id>/cs406-app"
+        IMAGE_TAG   = "${env.BUILD_NUMBER}"
     }
 
     stages {
@@ -19,32 +16,43 @@ pipeline {
         stage('Test') {
             steps {
                 dir('app') {
-                    sh "go test ./..."
+                    sh 'go test ./...'
                 }
             }
         }
 
-        stage('Build') {
+        stage('Build Image') {
             steps {
-                dir('app') {
-                    sh "go build main.go"
+                sh 'docker build -t ${DOCKER_REPO}:${IMAGE_TAG} .'
+            }
+        }
+
+        stage('Push Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub',
+                    usernameVariable: 'HUB_USER',
+                    passwordVariable: 'HUB_TOKEN'
+                )]) {
+                    sh '''
+                        set +x
+                        printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
+                        docker push "${DOCKER_REPO}:${IMAGE_TAG}"
+                        docker logout
+                    '''
                 }
             }
         }
 
         stage('Deploy') {
             steps {
-                withCredentials([
-                    sshUserPrivateKey(credentialsId: 'target-ssh',
-                                        keyFileVariable: 'KEYFILE',
-                                        usernameVariable: 'SSH_USER')
-                ]) {
+                sshagent(credentials: ['target-ssh']) {
                     sh '''
-                        ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook \
-                            -i hosts.ini \
-                            --private-key="$KEYFILE" \
-                            --user="$SSH_USER" \
-                            playbook.yml
+                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes laborant@docker "
+                            docker pull ${DOCKER_REPO}:${IMAGE_TAG} &&
+                            docker rm -f cs406-app || true &&
+                            docker run -d --name cs406-app -p 4444:4444 ${DOCKER_REPO}:${IMAGE_TAG}
+                        "
                     '''
                 }
             }
