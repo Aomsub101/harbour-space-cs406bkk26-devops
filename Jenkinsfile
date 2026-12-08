@@ -1,12 +1,9 @@
 pipeline {
     agent any
 
-    tools {
-       go "1.27.3"
-    }
-
-    triggers {
-        pollSCM('H/2 * * * *')
+    environment {
+        DOCKER_REPO = "docker.io/aomsubdk/cs406-app"
+        IMAGE_TAG   = "${env.BUILD_NUMBER}"
     }
 
     stages {
@@ -16,71 +13,46 @@ pipeline {
             }
         }
 
-        stage('Test') {
+        stage('Build Image') {
             steps {
-                dir('app') {
-                    sh "go test ./..."
-                }
+                sh 'docker build -t ${DOCKER_REPO}:${IMAGE_TAG} .'
             }
         }
 
-        stage('Build') {
+        stage('Push Image') {
             steps {
-                dir('app') {
-                    sh "go build main.go"
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub',
+                    usernameVariable: 'HUB_USER',
+                    passwordVariable: 'HUB_TOKEN'
+                )]) {
+                    sh '''
+                        set +x
+                        printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
+                        docker push "${DOCKER_REPO}:${IMAGE_TAG}"
+                        docker logout
+                    '''
                 }
             }
         }
 
         stage('Deploy') {
             steps {
-                dir('app') {
-                    withCredentials([
-                        sshUserPrivateKey(credentialsId: 'target-ssh',
-                                        keyFileVariable: 'KEYFILE',
-                                        usernameVariable: 'SSH_USER')
-                    ]) {
-                        sh '''
-                            ssh -i "$KEYFILE" \
-                                -o StrictHostKeyChecking=accept-new \
-                                -o IdentitiesOnly=yes \
-                                "$SSH_USER@target" '
-                                    sudo systemctl stop myapp.service || true
-                                ' &&
-                            scp -i "$KEYFILE" \
-                                -o StrictHostKeyChecking=accept-new \
-                                -o IdentitiesOnly=yes \
-                                ./main "$SSH_USER@target:" &&
-
-                            scp -i "$KEYFILE" \
-                                -o StrictHostKeyChecking=accept-new \
-                                -o IdentitiesOnly=yes \
-                                ./myapp.service "$SSH_USER@target:/tmp/myapp.service"
-                        '''
-                    }
-                }
-            }
-        }
-        stage('Run'){
-            steps {
-                withCredentials([
-                    sshUserPrivateKey(credentialsId: 'target-ssh',
-                                    keyFileVariable: 'KEYFILE',
-                                    usernameVariable: 'SSH_USER')
-                ]) {
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'target-ssh',
+                    keyFileVariable: 'SSH_KEY',
+                    usernameVariable: 'SSH_USER'
+                )]) {
                     sh '''
-                        ssh -i "$KEYFILE" \
-                            -o StrictHostKeyChecking=accept-new \
-                            -o IdentitiesOnly=yes \
-                            "$SSH_USER@target" '
-                                chmod +x /home/laborant/main &&
-                                sudo mv /tmp/myapp.service /etc/systemd/system/myapp.service &&
-                                sudo systemctl daemon-reload &&
-                                sudo systemctl enable --now myapp.service
-                            '
+                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+                            -i "$SSH_KEY" "${SSH_USER}@docker" "
+                            docker pull ${DOCKER_REPO}:${IMAGE_TAG} &&
+                            (docker rm -f cs406-app || true) &&
+                            docker run -d --name cs406-app -p 4444:4444 ${DOCKER_REPO}:${IMAGE_TAG}
+                        "
                     '''
                 }
             }
         }
-    }   
+    }
 }
