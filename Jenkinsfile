@@ -38,11 +38,16 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                sshagent(credentials: ['target-ssh']) {
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'target-ssh',
+                    keyFileVariable: 'SSH_KEY',
+                    usernameVariable: 'SSH_USER'
+                )]) {
                     sh '''
-                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes laborant@docker "
+                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+                            -i "$SSH_KEY" "${SSH_USER}@docker" "
                             docker pull ${DOCKER_REPO}:${IMAGE_TAG} &&
-                            docker rm -f cs406-app || true &&
+                            (docker rm -f cs406-app || true) &&
                             docker run -d --name cs406-app -p 4444:4444 ${DOCKER_REPO}:${IMAGE_TAG}
                         "
                     '''
