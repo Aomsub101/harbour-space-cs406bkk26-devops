@@ -25,26 +25,14 @@ pipeline {
             }
         }
 
-        // stage('Deploy') {
-        //     steps {
-        //         withCredentials([sshUserPrivateKey(
-        //             credentialsId: 'jenkins-auth',
-        //             secretKeyVariable: 'SECRET_TEXT'
-        //         )]) {
-        //             sh '''
-        //                 kubectl run myapp --image=${DOCKER_REPO}:${IMAGE_TAG} --port=4444  
-        //             '''
-        //         }
-        //     }
-        // }
-        stage('Apply Kubernetes files') {
+        stage('Use Kubernetes Plugin') {
             steps {
-                withKubeConfig([credentialsId: 'jenkins-auth', serverUrl: 'https://kubernetes:6443']) {
+                withCredentials([string(credentialsId: 'jenkins-auth', variable: 'KUBE_TOKEN')]) {
                     sh '''
-                        kubectl delete pod myapp --ignore-not-found=true &&
+                        kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
                         rm -f pod.yaml &&
                         kubectl run myapp --image=${DOCKER_REPO}:${IMAGE_TAG} --port=4444 --dry-run=client -o=yaml > pod.yaml &&
-                        kubectl apply -f pod.yaml
+                        kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
                     '''
                 }
             }
