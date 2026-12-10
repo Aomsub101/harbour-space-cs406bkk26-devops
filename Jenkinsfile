@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REPO = "docker.io/aomsubdk/cs406-app"
-        IMAGE_TAG   = "${env.BUILD_NUMBER}"
+        DOCKER_REPO = "ttl.sh/aomsubdk-cs406-app-${env.BUILD_NUMBER}"
+        IMAGE_TAG   = "2h"
     }
 
     stages {
@@ -21,35 +21,30 @@ pipeline {
 
         stage('Push Image') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub',
-                    usernameVariable: 'HUB_USER',
-                    passwordVariable: 'HUB_TOKEN'
-                )]) {
-                    sh '''
-                        set +x
-                        printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
-                        docker push "${DOCKER_REPO}:${IMAGE_TAG}"
-                        docker logout
-                    '''
-                }
+                sh 'docker push "${DOCKER_REPO}:${IMAGE_TAG}"'
             }
         }
 
-        stage('Deploy') {
+        // stage('Deploy') {
+        //     steps {
+        //         withCredentials([sshUserPrivateKey(
+        //             credentialsId: 'jenkins-auth',
+        //             secretKeyVariable: 'SECRET_TEXT'
+        //         )]) {
+        //             sh '''
+        //                 kubectl run myapp --image=${DOCKER_REPO}:${IMAGE_TAG} --port=4444  
+        //             '''
+        //         }
+        //     }
+        // }
+        stage('Apply Kubernetes files') {
             steps {
-                withCredentials([sshUserPrivateKey(
-                    credentialsId: 'target-ssh',
-                    keyFileVariable: 'SSH_KEY',
-                    usernameVariable: 'SSH_USER'
-                )]) {
+                withKubeConfig([credentialsId: 'jenkins-auth', serverUrl: 'https://kubernetes:6443']) {
                     sh '''
-                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
-                            -i "$SSH_KEY" "${SSH_USER}@docker" "
-                            docker pull ${DOCKER_REPO}:${IMAGE_TAG} &&
-                            (docker rm -f cs406-app || true) &&
-                            docker run -d --name cs406-app -p 4444:4444 ${DOCKER_REPO}:${IMAGE_TAG}
-                        "
+                        kubectl delete pod myapp --ignore-not-found=true &&
+                        rm -f pod.yaml &&
+                        kubectl run myapp --image=${DOCKER_REPO}:${IMAGE_TAG} --port=4444 --dry-run=client -o=yaml > pod.yaml &&
+                        kubectl apply -f pod.yaml
                     '''
                 }
             }
