@@ -2,8 +2,10 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REPO = "docker.io/aomsubdk/cs406-app"
-        IMAGE_TAG   = "${env.BUILD_NUMBER}"
+        // Include BUILD_NUMBER in the repo name so each build gets a unique path
+        DOCKER_REPO = "ttl.sh/aomsubdk-cs406-app-${env.BUILD_NUMBER}"
+        // The tag controls how long ttl.sh keeps the image (e.g., 10m, 1h, 24h)
+        IMAGE_TAG   = "2h"
     }
 
     stages {
@@ -15,24 +17,14 @@ pipeline {
 
         stage('Build Image') {
             steps {
-                sh 'docker build -t ${DOCKER_REPO}:${IMAGE_TAG} .'
+                sh 'docker build -t "${DOCKER_REPO}:${IMAGE_TAG}" .'
             }
         }
 
         stage('Push Image') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub',
-                    usernameVariable: 'HUB_USER',
-                    passwordVariable: 'HUB_TOKEN'
-                )]) {
-                    sh '''
-                        set +x
-                        printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
-                        docker push "${DOCKER_REPO}:${IMAGE_TAG}"
-                        docker logout
-                    '''
-                }
+                // No credentials or docker login needed for ttl.sh
+                sh 'docker push "${DOCKER_REPO}:${IMAGE_TAG}"'
             }
         }
 
