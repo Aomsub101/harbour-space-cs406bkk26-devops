@@ -29,9 +29,9 @@ pipeline {
             steps {
                 withCredentials([string(credentialsId: 'jenkins-auth', variable: 'KUBE_TOKEN')]) {
                     sh '''
+                        sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml &&
+                        cat pod.yaml &&
                         kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
-                        rm -f pod.yaml &&
-                        kubectl run myapp --image=${DOCKER_REPO}:${IMAGE_TAG} --port=4444 --dry-run=client --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true -o=yaml > pod.yaml &&
                         kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
                     '''
                 }
