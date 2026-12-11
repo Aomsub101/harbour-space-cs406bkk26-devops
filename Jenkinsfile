@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REPO = "docker.io/aomsubdk/cs406-app"
-        IMAGE_TAG   = "${env.BUILD_NUMBER}"
+        DOCKER_REPO = "ttl.sh/aomsubdk-cs406-app-${env.BUILD_NUMBER}"
+        IMAGE_TAG   = "2h"
     }
 
     stages {
@@ -15,41 +15,26 @@ pipeline {
 
         stage('Build Image') {
             steps {
-                sh 'docker build -t ${DOCKER_REPO}:${IMAGE_TAG} .'
+                sh 'docker build -t "${DOCKER_REPO}:${IMAGE_TAG}" .'
             }
         }
 
         stage('Push Image') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub',
-                    usernameVariable: 'HUB_USER',
-                    passwordVariable: 'HUB_TOKEN'
-                )]) {
-                    sh '''
-                        set +x
-                        printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
-                        docker push "${DOCKER_REPO}:${IMAGE_TAG}"
-                        docker logout
-                    '''
-                }
+                sh 'docker push "${DOCKER_REPO}:${IMAGE_TAG}"'
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy to Kubernetes') {
             steps {
-                withCredentials([sshUserPrivateKey(
-                    credentialsId: 'target-ssh',
-                    keyFileVariable: 'SSH_KEY',
-                    usernameVariable: 'SSH_USER'
-                )]) {
+                withCredentials([string(credentialsId: 'jenkins-auth', variable: 'KUBE_TOKEN')]) {
                     sh '''
-                        ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
-                            -i "$SSH_KEY" "${SSH_USER}@docker" "
-                            docker pull ${DOCKER_REPO}:${IMAGE_TAG} &&
-                            (docker rm -f cs406-app || true) &&
-                            docker run -d --name cs406-app -p 4444:4444 ${DOCKER_REPO}:${IMAGE_TAG}
-                        "
+                        sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml &&
+                        cat pod.yaml &&
+                        cat service.yaml &&
+                        kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
+                        kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
+                        kubectl apply -f service.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
                     '''
                 }
             }

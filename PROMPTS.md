@@ -92,3 +92,17 @@ Dec 04 05:13:07 target main[10643]: Server started on port 4444
 Dec 04 05:15:12 target main[10659]: Server started on port 4444
 Dec 04 05:15:54 target main[10670]: Server started on port 4444
 ```
+
+# Build and deploy KubernetesConceptual Explanations
+
+### Liveness vs. Readiness Probes
+* **Liveness Probe:** Controls **container restarts**. If the HTTP GET check on `:4444` fails repeatedly (for example, due to a deadlock or hung process), the `kubelet` kills and restarts the container.
+* **Readiness Probe:** Controls **traffic routing**. If the HTTP GET check fails (for example, while the app is warming up or temporarily overloaded), Kubernetes removes the Pod's IP from the `Service` endpoints so clients stop sending requests to it, without restarting the container.
+
+### Resource Requests vs. Limits
+* **Neither set:** The Pod gets `BestEffort` QoS—the scheduler assumes it needs zero memory/CPU and can pack too many Pods onto one node, leading to unpredictable CPU starvation or sudden `OOMKilled` crashes under load.
+* **Limits without requests:** Kubernetes automatically sets `requests` equal to `limits`. If you set a high memory limit to handle occasional spikes, the scheduler reserves that full peak amount upfront, wasting allocatable node RAM and potentially leaving new Pods stuck in `Pending`.
+
+### Why Pod IPs Fail for Clients & What a Service Buys Us
+* **Why Pod IPs are bad targets:** Pods are ephemeral; every time Jenkins deletes and recreates `myapp` on a new deployment (or when a Pod crashes and restarts), Kubernetes assigns a brand-new IP address, breaking hardcoded client connections.
+* **What a Service buys you:** It provides a single, permanent virtual IP (`ClusterIP`) and internal DNS name (`myapp.default.svc.cluster.local`) that persists across Pod restarts and automatically routes traffic to whichever healthy Pods match `run: myapp`.
