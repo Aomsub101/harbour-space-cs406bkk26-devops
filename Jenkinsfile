@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REPO = "ttl.sh/aomsubdk-cs406-app-${env.BUILD_NUMBER}"
-        IMAGE_TAG   = "2h"
+        EC2_HOST = "YOUR_EC2_PUBLIC_IP" // Replace with terraform output -raw ec2_public_ip
+        EC2_USER = "ubuntu"
     }
 
     stages {
@@ -13,28 +13,32 @@ pipeline {
             }
         }
 
-        stage('Build Image') {
+        stage('Test') {
             steps {
-                sh 'docker build -t "${DOCKER_REPO}:${IMAGE_TAG}" .'
+                sh 'go test ./...'
             }
         }
 
-        stage('Push Image') {
+        stage('Build') {
             steps {
-                sh 'docker push "${DOCKER_REPO}:${IMAGE_TAG}"'
+                sh 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o main ./app'
             }
         }
 
-        stage('Deploy to Kubernetes') {
+        stage('Deploy to EC2') {
             steps {
-                withCredentials([string(credentialsId: 'jenkins-auth', variable: 'KUBE_TOKEN')]) {
+                withCredentials([sshUserPrivateKey(credentialsId: 'aws-ec2-ssh', keyFileVariable: 'SSH_KEY')]) {
                     sh '''
-                        sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml &&
-                        cat pod.yaml &&
-                        cat service.yaml &&
-                        kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
-                        kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
-                        kubectl apply -f service.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+                        ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} "sudo systemctl stop myapp || true"
+                        scp -i "$SSH_KEY" -o StrictHostKeyChecking=no main ${EC2_USER}@${EC2_HOST}:/home/${EC2_USER}/main
+                        scp -i "$SSH_KEY" -o StrictHostKeyChecking=no app/myapp.service ${EC2_USER}@${EC2_HOST}:/tmp/myapp.service
+                        ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} "
+                            chmod +x /home/${EC2_USER}/main &&
+                            sudo mv /tmp/myapp.service /etc/systemd/system/myapp.service &&
+                            sudo systemctl daemon-reload &&
+                            sudo systemctl enable --now myapp &&
+                            sudo systemctl restart myapp
+                        "
                     '''
                 }
             }
