@@ -1,11 +1,14 @@
 [Unit]
-Description=My Application Service
+Description=CS406 Go HTTP Service
 After=network.target
 
 [Service]
-ExecStart=/home/laborant/main
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu
+ExecStart=/home/ubuntu/main
 Restart=on-failure
-User=laborant
+RestartSec=3
 
 [Install]
 WantedBy=multi-user.target
