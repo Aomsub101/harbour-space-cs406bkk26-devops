@@ -16,7 +16,7 @@ pipeline {
             steps {
                 sh '''
                     go mod tidy
-                    go test ./...'
+                    go test ./...
                 '''
             }
         }
