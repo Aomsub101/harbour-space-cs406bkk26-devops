@@ -12,19 +12,19 @@ pipeline {
             }
         }
 
-        stage('Test') {
+        stage('Dependencies & Test') {
             steps {
-                dir('app') {
-                    sh 'go test ./...'
-                }
+                sh '''
+                    go mod tidy
+                    cat go.sum
+                    go test ./...
+                '''
             }
         }
 
         stage('Build') {
             steps {
-                dir('app') {
-                    sh 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o myapp main.go'
-                }
+                sh 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o myapp ./app'
             }
         }
 
@@ -33,7 +33,7 @@ pipeline {
                 withCredentials([sshUserPrivateKey(credentialsId: 'target-ssh', keyFileVariable: 'KEYFILE')]) {
                     sh '''
                         ssh -i "$KEYFILE" -o StrictHostKeyChecking=no laborant@target "pkill -f ./myapp || true"
-                        scp -i "$KEYFILE" -o StrictHostKeyChecking=no app/myapp laborant@target:~/myapp
+                        scp -i "$KEYFILE" -o StrictHostKeyChecking=no myapp laborant@target:~/myapp
                         ssh -i "$KEYFILE" -o StrictHostKeyChecking=no laborant@target "chmod +x ~/myapp && nohup ~/myapp > ~/app.log 2>&1 < /dev/null &"
                     '''
                 }
