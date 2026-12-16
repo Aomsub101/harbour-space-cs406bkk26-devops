@@ -14,7 +14,10 @@ pipeline {
 
         stage('Test') {
             steps {
-                sh 'go test ./...'
+                sh '''
+                    go mod tidy
+                    go test ./...'
+                '''
             }
         }
 
