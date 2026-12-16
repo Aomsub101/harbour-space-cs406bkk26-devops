@@ -2,8 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REPO = "ttl.sh/aomsubdk-cs406-app-${env.BUILD_NUMBER}"
-        IMAGE_TAG   = "2h"
+        PATH = "/usr/local/go/bin:${env.PATH}"
     }
 
     stages {
@@ -13,28 +12,29 @@ pipeline {
             }
         }
 
-        stage('Build Image') {
+        stage('Test') {
             steps {
-                sh 'docker build -t "${DOCKER_REPO}:${IMAGE_TAG}" .'
+                dir('app') {
+                    sh 'go test ./...'
+                }
             }
         }
 
-        stage('Push Image') {
+        stage('Build') {
             steps {
-                sh 'docker push "${DOCKER_REPO}:${IMAGE_TAG}"'
+                dir('app') {
+                    sh 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o myapp main.go'
+                }
             }
         }
 
-        stage('Deploy to Kubernetes') {
+        stage('Deploy') {
             steps {
-                withCredentials([string(credentialsId: 'jenkins-auth', variable: 'KUBE_TOKEN')]) {
+                withCredentials([sshUserPrivateKey(credentialsId: 'target-ssh', keyFileVariable: 'KEYFILE')]) {
                     sh '''
-                        sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml &&
-                        cat pod.yaml &&
-                        cat service.yaml &&
-                        kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
-                        kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true &&
-                        kubectl apply -f service.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+                        ssh -i "$KEYFILE" -o StrictHostKeyChecking=no laborant@target "pkill -f ./myapp || true"
+                        scp -i "$KEYFILE" -o StrictHostKeyChecking=no app/myapp laborant@target:~/myapp
+                        ssh -i "$KEYFILE" -o StrictHostKeyChecking=no laborant@target "chmod +x ~/myapp && nohup ~/myapp > ~/app.log 2>&1 < /dev/null &"
                     '''
                 }
             }
