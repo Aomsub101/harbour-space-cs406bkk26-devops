@@ -12,31 +12,27 @@ pipeline {
             }
         }
 
-        stage('Dependencies & Test') {
+        stage('Test') {
             steps {
-                sh '''
-                    go mod tidy
-                    cat go.sum
-                    go test ./...
-                '''
+                sh 'go test ./...'
             }
         }
 
         stage('Build') {
             steps {
-                sh 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o myapp ./app'
+                sh 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /tmp/myapp ./app'
             }
         }
 
         stage('Deploy') {
             steps {
-                withCredentials([sshUserPrivateKey(credentialsId: 'target-ssh', keyFileVariable: 'KEYFILE')]) {
-                    sh '''
-                        ssh -i "$KEYFILE" -o StrictHostKeyChecking=no laborant@target "pkill -f ./myapp || true"
-                        scp -i "$KEYFILE" -o StrictHostKeyChecking=no myapp laborant@target:~/myapp
-                        ssh -i "$KEYFILE" -o StrictHostKeyChecking=no laborant@target "chmod +x ~/myapp && nohup ~/myapp > ~/app.log 2>&1 < /dev/null &"
-                    '''
-                }
+                sh '''
+                    pkill -f /tmp/myapp || true
+                    sleep 1
+                    JENKINS_NODE_COOKIE=dontKillMe nohup /tmp/myapp </dev/null >/tmp/myapp.log 2>&1 &
+                    sleep 1
+                    curl -s http://localhost:4444/
+                '''
             }
         }
     }
