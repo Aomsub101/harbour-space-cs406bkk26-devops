@@ -1,35 +1,59 @@
-name: Build, Push, and Deploy to Kubernetes
+# This workflow will build a golang project
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-go
+
+name: myapp
 
 on:
   push:
-    branches:
-      - practice/github-action
-
-env:
-  DOCKER_REPO: ttl.sh/aomsubdk-cs406-app-${{ github.run_number }}
-  IMAGE_TAG: 2h
+    branches: [ "practice/github-action" ]
+  pull_request:
+    branches: [ "practice/github-action" ]
 
 jobs:
-  build-and-deploy:
-    runs-on: self-hosted # Switch to 'self-hosted' if https://kubernetes:6443 is private
 
+  build:
+    runs-on: self-hosted
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+    - uses: actions/checkout@v4
 
-      - name: Build Image
-        run: docker build -t "${DOCKER_REPO}:${IMAGE_TAG}" .
+    - name: Set up Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.27.3'
 
-      - name: Push Image
-        run: docker push "${DOCKER_REPO}:${IMAGE_TAG}"
+    - name: Build
+      run: go build -o main app/main.go
 
-      - name: Deploy to Kubernetes
-        env:
-          KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}
-        run: |
-          sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml
-          cat pod.yaml
-          cat service.yaml
-          kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
-          kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
-          kubectl apply -f service.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+    - name: Test
+      run: go test -v ./...
+    
+    - name: Deploy via scp
+      run: |
+        # Write the secret to a file with safe permissions BEFORE using it.
+        mkdir -p ~/.ssh
+        echo "${{ secrets.TARGET_SSH_KEY }}" > ~/.ssh/mykey
+        chmod 600 ~/.ssh/mykey
+
+        # Pre-populate known_hosts so ssh doesn't prompt — same lesson as Tutorial 5.
+        ssh-keyscan -H ${{ vars.TARGET_HOST }} >> ~/.ssh/known_hosts
+
+        scp -i ~/.ssh/mykey main laborant@${{ vars.TARGET_HOST }}:~
+      
+
+    
+    #   - name: Build Image
+    #     run: docker build -t "${DOCKER_REPO}:${IMAGE_TAG}" .
+
+    #   - name: Push Image
+    #     run: docker push "${DOCKER_REPO}:${IMAGE_TAG}"
+
+    #   - name: Deploy to Kubernetes
+    #     env:
+    #       KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}
+    #     run: |
+    #       sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml
+    #       cat pod.yaml
+    #       cat service.yaml
+    #       kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+    #       kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+    #       kubectl apply -f service.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
