@@ -23,13 +23,13 @@ jobs:
       - name: Push Image
         run: docker push "${DOCKER_REPO}:${IMAGE_TAG}"
 
-    #   - name: Deploy to Kubernetes
-    #     env:
-    #       KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}
-    #     run: |
-    #       sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml
-    #       cat pod.yaml
-    #       cat service.yaml
-    #       kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
-    #       kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
-    #       kubectl apply -f service.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+      - name: Deploy to Kubernetes
+        env:
+          KUBE_TOKEN: ${{ secrets.KUBE_TOKEN }}
+        run: |
+          sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml
+          cat pod.yaml
+          cat service.yaml
+          kubectl delete pod myapp --ignore-not-found=true --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+          kubectl apply -f pod.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
+          kubectl apply -f service.yaml --token="$KUBE_TOKEN" --server=https://kubernetes:6443 --insecure-skip-tls-verify=true
