@@ -31,11 +31,11 @@ resource "aws_security_group" "app_sg" {
   description = "Allow SSH (22) and Go app traffic (4444)"
 
   ingress {
-    description = "SSH from Jenkins and laptop"
+    description = "SSH from my laptop only"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["58.8.215.79/0"]
   }
 
   ingress {
