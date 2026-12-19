@@ -35,7 +35,7 @@ resource "aws_security_group" "app_sg" {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["58.8.215.79/0"]
+    cidr_blocks = ["58.8.215.79/32"]
   }
 
   ingress {
