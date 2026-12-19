@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    tools {
+            go '1.27.3'
+    }
+
     environment {
         EC2_HOST = "13.60.228.213"
         EC2_USER = "ubuntu"
