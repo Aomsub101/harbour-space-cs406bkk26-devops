@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        EC2_HOST = "YOUR_EC2_PUBLIC_IP" // Replace with terraform output -raw ec2_public_ip
+        EC2_HOST = "13.60.228.213"
         EC2_USER = "ubuntu"
     }
 
